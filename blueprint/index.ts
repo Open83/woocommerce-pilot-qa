@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SEED_PAYLOAD } from './data';
 
 /**
  * Pinned versions. These are the single source of truth: the README,
@@ -11,14 +12,10 @@ export const VERSIONS = {
 	woocommerce: '11.3.1',
 } as const;
 
-export const ADMIN = { user: 'admin', password: 'password' } as const; // Playground default
-export const CUSTOMER = {
-	user: 'testcustomer',
-	email: 'customer@example.test',
-	password: 'Customer-Pass-123!',
-} as const;
+export * from './data';
 
-const seedPhp = readFileSync(join(__dirname, 'seed.php'), 'utf8');
+const payloadB64 = Buffer.from(JSON.stringify(SEED_PAYLOAD)).toString('base64');
+const seedPhp = readFileSync(join(__dirname, 'seed.php'), 'utf8').replace('__PILOT_PAYLOAD_B64__', payloadB64);
 const pilotEnvPhp = readFileSync(join(__dirname, 'pilot-env.php'), 'utf8');
 
 /** Blueprint (v1) that produces a ready-to-test WooCommerce store. */

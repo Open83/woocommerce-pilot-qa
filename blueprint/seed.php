@@ -6,6 +6,9 @@
  */
 require '/wordpress/wp-load.php';
 
+// Test data comes from blueprint/data.ts (injected by blueprint/index.ts).
+$pilot = json_decode( base64_decode( '__PILOT_PAYLOAD_B64__' ), true );
+
 // ---- Make sure WooCommerce has finished its own install routine -----------
 if ( ! class_exists( 'WC_Install' ) ) {
 	throw new Exception( 'WooCommerce is not active' );
@@ -16,10 +19,10 @@ WC_Install::install();
 update_option( 'blogname', 'Pilot Test Store' );
 update_option( 'permalink_structure', '/%postname%/' );
 update_option( 'woocommerce_store_address', '1 Test Street' );
-update_option( 'woocommerce_store_city', 'Testville' );
-update_option( 'woocommerce_store_postcode', '90001' );
-update_option( 'woocommerce_default_country', 'US:CA' );
-update_option( 'woocommerce_currency', 'USD' );
+update_option( 'woocommerce_store_city', 'Mumbai' );
+update_option( 'woocommerce_store_postcode', '400001' );
+update_option( 'woocommerce_default_country', 'IN:MH' );
+update_option( 'woocommerce_currency', $pilot['currency'] );
 update_option( 'woocommerce_calc_taxes', 'no' );          // no tax: keeps totals auditable
 update_option( 'woocommerce_enable_coupons', 'yes' );
 update_option( 'woocommerce_enable_guest_checkout', 'yes' );
@@ -55,68 +58,61 @@ foreach ( $zone->get_shipping_methods() as $method ) {
 	if ( 'flat_rate' === $method->id ) {
 		update_option(
 			$method->get_instance_option_key(),
-			array( 'title' => 'Flat rate', 'tax_status' => 'none', 'cost' => '5.00' )
+			array( 'title' => $pilot['shipping']['methodTitle'], 'tax_status' => 'none', 'cost' => (string) $pilot['shipping']['cost'] )
 		);
 	}
 }
 
 // ---- Products --------------------------------------------------------------
-function pilot_product( $name, $sku, $regular, $stock, $sale = '' ) {
+foreach ( $pilot['products'] as $row ) {
 	$p = new WC_Product_Simple();
-	$p->set_name( $name );
-	$p->set_sku( $sku );
+	$p->set_name( $row['name'] );
+	$p->set_sku( $row['sku'] );
 	$p->set_status( 'publish' );
 	$p->set_catalog_visibility( 'visible' );
-	$p->set_regular_price( $regular );
-	if ( '' !== $sale ) {
-		$p->set_sale_price( $sale );
+	$p->set_regular_price( (string) $row['regular'] );
+	if ( isset( $row['sale'] ) ) {
+		$p->set_sale_price( (string) $row['sale'] );
 	}
 	$p->set_manage_stock( true );
-	$p->set_stock_quantity( $stock );
-	$p->set_stock_status( $stock > 0 ? 'instock' : 'outofstock' );
+	$p->set_stock_quantity( $row['stock'] );
+	$p->set_stock_status( $row['stock'] > 0 ? 'instock' : 'outofstock' );
 	$p->set_backorders( 'no' );
-	$p->set_short_description( "$name (test product)" );
-	return $p->save();
+	$p->set_short_description( $row['name'] . ' (test product)' );
+	$p->save();
 }
-
-pilot_product( 'Classic Cotton T-Shirt', 'TSHIRT-001', '20.00', 50 );
-pilot_product( 'Ceramic Coffee Mug', 'MUG-001', '12.50', 50, '9.99' );      // on sale
-pilot_product( 'Canvas Tote Bag', 'TOTE-001', '15.00', 0 );                // out of stock
-pilot_product( 'Steel Water Bottle', 'BOTTLE-001', '18.00', 5 );           // low stock
-pilot_product( 'Spiral Notebook', 'NOTEBOOK-001', '7.50', 50 );
 
 // ---- Coupons ---------------------------------------------------------------
-$c = new WC_Coupon();
-$c->set_code( 'SAVE10' );
-$c->set_discount_type( 'percent' );
-$c->set_amount( '10' );
-$c->save();
-
-$c = new WC_Coupon();
-$c->set_code( 'EXPIRED10' );
-$c->set_discount_type( 'percent' );
-$c->set_amount( '10' );
-$c->set_date_expires( strtotime( '2020-01-01' ) );
-$c->save();
+foreach ( $pilot['coupons'] as $row ) {
+	$c = new WC_Coupon();
+	$c->set_code( $row['code'] );
+	$c->set_discount_type( 'percent' );
+	$c->set_amount( (string) $row['percent'] );
+	if ( isset( $row['expires'] ) ) {
+		$c->set_date_expires( strtotime( $row['expires'] ) );
+	}
+	$c->save();
+}
 
 // ---- Customer account ------------------------------------------------------
+$k        = $pilot['customer'];
 $customer = new WC_Customer();
-$customer->set_username( 'testcustomer' );
-$customer->set_email( 'customer@example.test' );
-$customer->set_password( 'Customer-Pass-123!' );
-$customer->set_first_name( 'Casey' );
-$customer->set_last_name( 'Customer' );
+$customer->set_username( $k['user'] );
+$customer->set_email( $k['email'] );
+$customer->set_password( $k['password'] );
+$customer->set_first_name( $k['firstName'] );
+$customer->set_last_name( $k['lastName'] );
 foreach ( array( 'billing', 'shipping' ) as $type ) {
-	$customer->{"set_{$type}_first_name"}( 'Casey' );
-	$customer->{"set_{$type}_last_name"}( 'Customer' );
-	$customer->{"set_{$type}_address_1"}( '1 Test Street' );
-	$customer->{"set_{$type}_city"}( 'Testville' );
-	$customer->{"set_{$type}_state"}( 'CA' );
-	$customer->{"set_{$type}_postcode"}( '90001' );
-	$customer->{"set_{$type}_country"}( 'US' );
+	$customer->{"set_{$type}_first_name"}( $k['firstName'] );
+	$customer->{"set_{$type}_last_name"}( $k['lastName'] );
+	$customer->{"set_{$type}_address_1"}( $k['address1'] );
+	$customer->{"set_{$type}_city"}( $k['city'] );
+	$customer->{"set_{$type}_state"}( $k['state'] );
+	$customer->{"set_{$type}_postcode"}( $k['postcode'] );
+	$customer->{"set_{$type}_country"}( $k['country'] );
 }
-$customer->set_billing_email( 'customer@example.test' );
-$customer->set_billing_phone( '5555550100' );
+$customer->set_billing_email( $k['email'] );
+$customer->set_billing_phone( $k['phone'] );
 $customer->save();
 
 flush_rewrite_rules();

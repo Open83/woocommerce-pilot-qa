@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
-    "serve": "tsx scripts/serve.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "store": "tsx scripts/store.ts",
+    "test:smoke": "playwright test tests/e2e/smoke.spec.ts"
   },
   "keywords": [],
   "author": "",
