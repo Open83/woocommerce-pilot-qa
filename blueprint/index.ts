@@ -16,7 +16,10 @@ export * from './data';
 
 const payloadB64 = Buffer.from(JSON.stringify(SEED_PAYLOAD)).toString('base64');
 const seedPhp = readFileSync(join(__dirname, 'seed.php'), 'utf8').replace('__PILOT_PAYLOAD_B64__', payloadB64);
-const pilotEnvPhp = readFileSync(join(__dirname, 'pilot-env.php'), 'utf8');
+const pilotEnvPhp = readFileSync(join(__dirname, 'pilot-env.php'), 'utf8').replace(
+	'__PILOT_DEBUG__',
+	process.env.PILOT_DEBUG === '1' ? '1' : '0', // diagnostics stay off unless explicitly requested
+);
 
 /** Blueprint (v1) that produces a ready-to-test WooCommerce store. */
 export function buildBlueprint() {

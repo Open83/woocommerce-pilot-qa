@@ -68,6 +68,7 @@ The store is created from scratch on every run by a [WordPress Playground](https
 
 - SQLite instead of MySQL (see §3).
 - No email, no scheduled jobs: WP-Cron and Action Scheduler async runners are turned off by a small test-only plugin (`blueprint/pilot-env.php`). With them on, each page view spawned background requests that starved the browser's requests of PHP workers and a checkout took over two minutes. Order creation and stock changes happen during the checkout request and are unaffected.
+- SQLite cannot run one query that WooCommerce's wp-admin Orders list issues (a parenthesised `UNION ALL` in the month-filter dropdown). It logs a non-fatal database error each time that page opens; the page still renders and the order list is correct, so ADM-01 is unaffected. This is an environment limitation, not a product defect.
 - A fresh boot takes about three minutes on the development machine used so far; CI timing is not yet measured.
 
 ## 5. Test data
@@ -149,7 +150,7 @@ These are decisions taken from what the store actually does, so that tests stay 
 
 1. Playwright test suite (TypeScript) covering §7, with page objects only where they remove duplication.
 2. Blueprint and seed data that rebuild the store from scratch, plus a way to run against an already-running store for fast local work.
-3. GitHub Actions workflows: a smoke check now; the full suite, with the HTML report and traces uploaded, in a later stage.
+3. GitHub Actions workflow running the full suite, with the HTML report uploaded on every run and traces uploaded on failure.
 4. `docs/PROOF-OF-FAILURE.md`: for the totals, coupon and stock tests, evidence that each can fail (what was deliberately broken and the failure message).
 5. `docs/REPORT.md`: results summary, defects found with reproduction steps, what was not tested, recommendations, and the time each stage took.
 6. `README.md`: how to run it, how to add a test, pinned versions, run time, limitations.
