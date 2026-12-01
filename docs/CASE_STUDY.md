@@ -1,6 +1,6 @@
 # Case study: a Playwright pilot for a WooCommerce store
 
-> **Draft for the author's website.** Every number below comes from this repository, a recorded local test run, or a recorded GitHub Actions run. Anything not yet measured is marked *pending*. This is a sample pilot; the store, data and "client" are fictional.
+> **Draft for the author's website.** Every number below comes from this repository, a recorded local test run, or a recorded GitHub Actions run. Where something is not known, it says so. This is a sample pilot; the store, data and "client" are fictional.
 
 ## Context
 
@@ -46,15 +46,20 @@ Out of scope, and stated up front in [SCOPE.md §3](SCOPE.md): real payment gate
 
 Workflow: [.github/workflows/e2e.yml](../.github/workflows/e2e.yml), `ubuntu-latest`, Node 22, retries 0. HTML report uploaded on every run; traces and screenshots on failure; job summary with wall time and `repeat_each` (the `repeat_each` line was added after run 46607455020).
 
-| Run ID | Date | repeat_each | Passed / total | Suite wall time | Slowest test |
-|---|---|---|---|---|---|
-| 46607455020 | 1 December 2026 | 1 | 20 / 20 | 6 m 22 s (job 6 m 53 s) | TOT-01, 39.3 s |
-| *pending* | | 1 | | | |
-| *pending* | | 1 | | | |
-| *pending* | | 1 | | | |
-| *pending* | | 3 | / 60 | | |
+| Run ID | Date | Commit | Trigger | repeat_each | Passed / total | Suite wall time | Slowest test | Zero-assertion check |
+|---|---|---|---|---|---|---|---|---|
+| 46607455020 | 1 December 2026 | `c2ec87f` | push | 1 (before the input existed) | 20 / 20 | 6 m 22 s | TOT-01, 39.3 s | 20 checked, clean |
+| 46612741146 | 1 December 2026 | `b1efc92` | push | 1 | 20 / 20 | 6 m 08 s | TOT-01, 39.4 s | 20 checked, clean |
+| 46622672470 | 1 December 2026 | `2eec6ee` | push | 1 | 20 / 20 | 5 m 38 s | TOT-01, 35.8 s | 20 checked, clean |
+| 46624806768 | 1 December 2026 | `2eec6ee` | manual (workflow_dispatch) | 3 | 60 / 60 | 20 m 13 s | TOT-01, 44.5 s | 60 checked, clean |
 
-Run 46607455020: retries 0, zero-assertion check clean. Slowest five: TOT-01 39.3 s, ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s, CHK-02 20.1 s. The slowest test used about 33% of the 120 s limit.
+Suite wall time is the "Run full suite" step, which includes booting the store. Dates are the runs' creation dates (UTC). Retries were 0 in every run, so a flaky test could not have passed on a second attempt.
+
+**Stability.** Across the four runs there were 120 test executions (20 + 20 + 20 + 60); 120 passed and none failed. No flake was seen. That is a small sample: it shows no flake in these runs, not that none exists.
+
+**What was tested.** The test files did not change between the four tested commits; the last commit that changed a test file is `83db4c1`. Run 46607455020 tested `c2ec87f`; it predates the `repeat_each` input, so it ran with Playwright's default of 1.
+
+**Timing.** TOT-01 was the slowest test in all four runs. The slowest test in any run took 44.5 s (in the `repeat_each=3` run), about 37% of the 120 s limit; in the three normal runs it was 39.4 s or less, about 33%. In run 46607455020 the five slowest were TOT-01 39.3 s, ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s and CRT-03 23.1 s; the whole job took 6 m 53 s.
 
 **CI versus the development machine.** CI was about 5x faster, measured on run 46607455020 (for TOT-01, 3.2 min locally against 39.3 s on CI is 4.9x). An earlier estimate of "about 10x" was made before any CI run and was wrong.
 
@@ -108,13 +113,13 @@ With the debug log on, the only error recorded across the logged runs was a non-
 
 - A disposable Playground store on SQLite: not production, not MySQL. Timings say nothing about a real host.
 - No email, no scheduled jobs, tax off, Cash on Delivery only, Chromium only, block checkout only.
-- Stability is only as strong as the runs recorded in the CI table above; the *pending* rows have not been run yet.
+- Stability evidence is four CI runs and 120 test executions, all in one day on the same runner type. It does not cover other days, other runners or long-term drift.
 - The proof of failure covers 4 of the 19 scenarios (PRC-01, CPN-01, TOT-01, STK-03). For the other 15 there is no recorded deliberate break; their ability to fail rests on the zero-assertion guard and the read-backs.
 - Under the coupon fault TOT-01 stopped at its first wrong value, so its later checks (checkout, confirmation, stored order) were not exercised by that fault.
 
 ## What I'd do next
 
-1. Run the pending stability runs and add them to the table; triage any failure from its trace before anything else.
+1. Keep recording CI runs over more days to see whether any flake appears; triage any failure from its trace before anything else.
 2. Extend the fault injection to the other P1 scenarios, and to faults that corrupt only the stored order, so each read-back check is shown to fail on its own.
 3. Run the same scenarios against a MySQL-backed store to see what the SQLite environment hides.
 4. Add Firefox and a mobile viewport, then the classic (shortcode) checkout.

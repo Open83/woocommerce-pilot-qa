@@ -14,7 +14,7 @@ The store is built from scratch on every run inside [WordPress Playground](https
 | Stack | Playwright Test, TypeScript, Chromium, one worker |
 | Store | WordPress 7.1.5, WooCommerce 11.3.1, PHP 8.3, SQLite, INR, Cash on Delivery |
 | CI | GitHub Actions: a fresh store on every run, retries 0 |
-| Latest recorded CI run | [run 46607455020](#ci-results), 1 December 2026: 20/20 passed, suite step 6 m 22 s |
+| Recorded CI runs | [4 runs](#ci-results) on 1 December 2026: 120 test executions, 120 passed, 0 failed; retries 0 |
 
 ## What is covered
 
@@ -68,11 +68,19 @@ If `BASE_URL` is set no store is booted. The store's data lives only for that bo
 
 ## CI results
 
-| Run ID | Date | repeat_each | Passed / total | Suite wall time | Slowest test |
-|---|---|---|---|---|---|
-| 46607455020 | 1 December 2026 | 1 | 20 / 20 | 6 m 22 s (whole job 6 m 53 s) | TOT-01, 39.3 s |
+| Run ID | Date | Commit | Trigger | repeat_each | Passed / total | Suite wall time | Slowest test | Zero-assertion check |
+|---|---|---|---|---|---|---|---|---|
+| 46607455020 | 1 December 2026 | `c2ec87f` | push | 1 (before the input existed) | 20 / 20 | 6 m 22 s | TOT-01, 39.3 s | 20 checked, clean |
+| 46612741146 | 1 December 2026 | `b1efc92` | push | 1 | 20 / 20 | 6 m 08 s | TOT-01, 39.4 s | 20 checked, clean |
+| 46622672470 | 1 December 2026 | `2eec6ee` | push | 1 | 20 / 20 | 5 m 38 s | TOT-01, 35.8 s | 20 checked, clean |
+| 46624806768 | 1 December 2026 | `2eec6ee` | manual (workflow_dispatch) | 3 | 60 / 60 | 20 m 13 s | TOT-01, 44.5 s | 60 checked, clean |
 
-In that run the slowest test used about 33% of the 120 s limit. The next slowest were ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s and CHK-02 20.1 s. More stability runs will be added to this table as they are completed.
+Suite wall time is the "Run full suite" step, which includes booting the store. Dates are the runs' creation dates (UTC). Retries were 0 in every run.
+
+- **No failures and no flakes seen:** 120 test executions (20 + 20 + 20 + 60), 120 passed. That is a small sample: it shows no flake in these runs, not that none exists.
+- **Tests did not change between these commits.** The last commit that changed a test file is `83db4c1`.
+- **TOT-01 was the slowest test in all four runs.** The slowest test in any run took 44.5 s (the `repeat_each=3` run), about 37% of the 120 s limit; in the three normal runs it was 39.4 s or less, about 33%.
+- **Run 46607455020** (the first) had these five slowest tests: TOT-01 39.3 s, ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s and CRT-03 23.1 s. The whole job took 6 m 53 s.
 
 ## Proof of failure
 
