@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 /**
  * Timeouts: CI uses the values from WordPress's Playground guide (120 s test, 30 s assertion).
  * Local runs use higher limits because WordPress runs as PHP-in-WebAssembly and a page
- * request takes 5-15 s on the modest development machine (CI measured about 10x faster).
+ * request takes 5-15 s on the modest development machine (CI is about 5x faster, measured on GitHub Actions run 46607455020).
  * If a CI test needs more than the CI limit, fix that test or raise it per test with an
  * explanation; do not raise it globally.
  */

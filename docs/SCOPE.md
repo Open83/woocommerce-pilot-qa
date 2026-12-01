@@ -69,7 +69,7 @@ The store is created from scratch on every run by a [WordPress Playground](https
 - SQLite instead of MySQL (see §3).
 - No email, no scheduled jobs: WP-Cron and Action Scheduler async runners are turned off by a small test-only plugin (`blueprint/pilot-env.php`). With them on, each page view spawned background requests that starved the browser's requests of PHP workers and a checkout took over two minutes. Order creation and stock changes happen during the checkout request and are unaffected.
 - SQLite cannot run one query that WooCommerce's wp-admin Orders list issues (a parenthesised `UNION ALL` in the month-filter dropdown). It logs a non-fatal database error each time that page opens; the page still renders and the order list is correct, so ADM-01 is unaffected. This is an environment limitation, not a product defect.
-- A fresh boot takes about three minutes on the development machine used so far; CI timing is not yet measured.
+- A fresh boot takes about three minutes on the development machine used so far; on CI the whole suite (store boot included) ran in 6 m 22 s in run 46607455020.
 
 ## 5. Test data
 

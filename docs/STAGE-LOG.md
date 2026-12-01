@@ -12,4 +12,5 @@ Measured so far (development machine: dual-core i3-6006U, 7.9 GB RAM, Windows 10
 - Store boot: 144-185 s (cold and warm alike).
 - One guest checkout test against a running store: ~2.0-2.7 min.
 - Self-booting `--repeat-each=2` run: 7.2 min total (boot 171.7 s + 2 tests).
-- CI timing: not yet measured (workflow not run).
+- CI (GitHub Actions run 46607455020, ubuntu-latest, Node 22, retries 0): 20/20 passed (19 scenarios + smoke), zero-assertion check clean. Suite step 6 m 22 s, whole job 6 m 53 s. Slowest tests: TOT-01 39.3 s, ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s, CHK-02 20.1 s. The slowest test used about 33% of the 120 s CI test timeout.
+- CI is about 5x faster than the development machine (measured on run 46607455020; an earlier note said ~10x, which was an estimate made before any CI run).

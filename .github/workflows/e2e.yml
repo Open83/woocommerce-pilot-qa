@@ -3,13 +3,20 @@ name: E2E (full suite)
 # Boots the pinned WooCommerce store in WordPress Playground and runs the whole suite
 # (all 19 scenarios in docs/SCOPE.md). BASE_URL is never set here, so every run tests a
 # freshly booted store. retries are 0 (see playwright.config.ts): a failure is reported,
-# not retried away. CI=true (set by GitHub Actions) selects the CI timeouts: 120 s per
-# test, 30 s per assertion.
+# not retried away. A manual run can set repeat_each (default 1) to run every test several
+# times against the same store; push and pull_request runs always use 1.
+# CI=true (set by GitHub Actions) selects the CI timeouts: 120 s per test, 30 s per assertion.
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      repeat_each:
+        description: "Run every test this many times (Playwright --repeat-each), for stability runs. Push and pull_request always use 1."
+        required: false
+        default: "1"
+        type: string
 
 permissions:
   contents: read
@@ -41,14 +48,22 @@ jobs:
 
       - name: Run full suite
         id: suite
+        env:
+          # inputs.repeat_each is empty on push and pull_request, so those runs use 1 (Playwright's default).
+          REPEAT_EACH: ${{ inputs.repeat_each || '1' }}
         run: |
+          if ! [[ "$REPEAT_EACH" =~ ^[1-9][0-9]*$ ]]; then
+            echo "repeat_each must be a positive whole number, got: $REPEAT_EACH" >&2
+            exit 2
+          fi
           start=$(date +%s)
-          npx playwright test --retries=0
+          npx playwright test --retries=0 --repeat-each="$REPEAT_EACH"
           status=$?
           end=$(date +%s)
           echo "suite step wall time: $((end - start))s"
           {
             echo "### E2E run"
+            echo "repeat_each: $REPEAT_EACH"
             echo "Boot + suite wall time: $((end - start))s (runner: $(nproc) CPUs)"
             echo "Result: $([ $status -eq 0 ] && echo passed || echo "FAILED (exit code $status)")"
           } >> "$GITHUB_STEP_SUMMARY"
