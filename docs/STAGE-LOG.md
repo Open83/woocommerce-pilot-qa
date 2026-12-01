@@ -1,4 +1,4 @@
-# Stage log (internal working notes, used for the timing line in REPORT.md)
+# Stage log (internal working notes, used for timing figures in CASE_STUDY.md)
 
 Times are wall-clock from the working session, including waiting for slow runs.
 

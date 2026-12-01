@@ -33,8 +33,10 @@ export const COUPONS = {
 	expired: { code: 'EXPIRED10', percent: 10, expires: '2020-01-01' },
 } as const;
 
+// Credentials below are defaults for a disposable local Playground store. They are not secrets and protect nothing.
 export const ADMIN = { user: 'admin', password: 'password' } as const; // Playground default
 
+/** Test customer created by the seed. The password is a fixture for the throwaway store, not a secret. */
 export const CUSTOMER = {
 	user: 'testcustomer',
 	email: 'customer@example.test',

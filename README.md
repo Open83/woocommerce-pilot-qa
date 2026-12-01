@@ -53,7 +53,7 @@ BASE_URL=http://127.0.0.1:9400 npx playwright test -g "CHK-02"     # terminal 2 
 $env:BASE_URL = "http://127.0.0.1:9400"; npx playwright test       # Windows PowerShell
 ```
 
-If `BASE_URL` is set no store is booted. The store's data lives only for that boot; restart it for a clean one. Admin login: `admin` / `password` (a throwaway store, not a real credential).
+If `BASE_URL` is set no store is booted. The store's data lives only for that boot; restart it for a clean one. Admin login: `admin` / `password`. These, and the test customer's password in `blueprint/data.ts`, are default credentials for a disposable local Playground store. They are not secrets and protect nothing.
 
 ## How CI works
 
@@ -74,15 +74,27 @@ If `BASE_URL` is set no store is booted. The store's data lives only for that bo
 
 In that run the slowest test used about 33% of the 120 s limit. The next slowest were ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s and CHK-02 20.1 s. More stability runs will be added to this table as they are completed.
 
+## Proof of failure
+
+In three experiments the store was deliberately broken and the unchanged tests were run. Each fault was caught by the scenarios it was expected to break, none slipped through, and the same tests passed again on a store with no fault:
+
+| Fault | Caught by | Failure |
+|---|---|---|
+| Product page shows the sale price ₹100 too high | PRC-01 | expected ₹499.00, received ₹599.00 |
+| Percentage coupons give half the discount | CPN-01, TOT-01 | expected -₹159.80, received -₹79.90; expected -₹89.70, received -₹44.85 |
+| Orders no longer reduce stock | STK-03 | expected stock 3, received 5 |
+
+Only these four tests were checked this way; the other 15 scenarios have no fault run. The faults are test-only (`PILOT_FAULT`, off by default, refused in CI). Details, error excerpts and limits: [docs/PROOF-OF-FAILURE.md](docs/PROOF-OF-FAILURE.md).
+
 ## Limitations
 
 - **A disposable Playground store on SQLite, not production and not MySQL.** MySQL-specific behaviour (queries, collation, locking, migrations) is not covered, and timings say nothing about a real host.
 - **wp-admin Orders list logs a SQLite error.** SQLite cannot run one query in that page's month-filter dropdown (a parenthesised `UNION ALL`). The page still renders and ADM-01 passes. This is an environment limitation, not a WooCommerce product defect.
-- **CHK-02 showed a WordPress "critical error" once during development and it has not been reproduced.** CHK-02 has passed in every later run recorded, locally and in CI (a failure caused by the first version of the debug switch itself aside, see the case study). The cause is unknown. `PILOT_DEBUG=1` (off by default, never set in CI) writes PHP errors and fatals to `/wp-content/uploads/pilot-debug.log` so the next occurrence can be diagnosed; it was checked against a deliberate fatal.
+- **CHK-02: a WordPress "critical error" was observed during Stage 2 development and has not been reproduced since.** Apart from one failure caused by the first version of the `PILOT_DEBUG` switch rather than by the store, CHK-02 has passed in every later recorded run, locally and in CI. The cause is unknown. `PILOT_DEBUG=1` (off by default, never set in CI) writes PHP errors and fatals to `/wp-content/uploads/pilot-debug.log` so the next occurrence can be diagnosed; it was checked against a deliberate fatal.
 - **No email, no scheduled jobs.** `wp_mail()` returns `false` in Playground, and WP-Cron is turned off by a test-only plugin because background requests starved the browser's requests (checkout took more than two minutes with it on).
 - **Tax is off, currency is INR.** GST is out of scope.
 - Chromium only. Cash on Delivery only (no real payment gateway). Block checkout only.
-- **Not written yet:** `docs/PROOF-OF-FAILURE.md` and `docs/REPORT.md`, which [docs/SCOPE.md §9](docs/SCOPE.md) lists as deliverables. [docs/CASE_STUDY.md](docs/CASE_STUDY.md) covers the results so far.
+- **Faults were checked on 4 of the 19 scenarios only** (see above). The written results are in [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
 
 The full out-of-scope list is in [docs/SCOPE.md §3](docs/SCOPE.md).
 
@@ -111,6 +123,7 @@ PHP, WordPress and WooCommerce are pinned in [blueprint/index.ts](blueprint/inde
 | `tests/e2e/` | The scenarios, one file per area, plus the smoke test |
 | `tests/pages/`, `tests/support/` | Page objects (cart, checkout), REST client for setup and read-backs, helpers |
 | `tests/global-setup.ts`, `tests/fixtures.ts` | Boot or reuse a store; the `wc` REST fixture |
+| `blueprint/pilot-faults.php` | Test-only fault injection for the proof of failure; written into the store only when `PILOT_FAULT` is set, never in CI |
 | `reporters/zero-assertions.ts` | The zero-assertion guard |
 | `.github/workflows/e2e.yml` | The CI workflow |
-| `docs/` | [SCOPE.md](docs/SCOPE.md), [CASE_STUDY.md](docs/CASE_STUDY.md), [STAGE-LOG.md](docs/STAGE-LOG.md) (working notes and timings) |
+| `docs/` | [SCOPE.md](docs/SCOPE.md), [CASE_STUDY.md](docs/CASE_STUDY.md), [PROOF-OF-FAILURE.md](docs/PROOF-OF-FAILURE.md), [STAGE-LOG.md](docs/STAGE-LOG.md) (working notes and timings) |

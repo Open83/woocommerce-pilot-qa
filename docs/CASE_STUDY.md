@@ -60,13 +60,25 @@ Run 46607455020: retries 0, zero-assertion check clean. Slowest five: TOT-01 39.
 
 Local figures for comparison (single runs on the development machine, store already running): TOT-01 3.2 min; CHK-02 1.8 to 2.7 min; CHK-03 2.2 to 2.5 min (after the fix below); STK-03 2.5 min; ADM-01 2.1 to 2.5 min. A store boot took 144 to 185 s. There was no full-suite local run, by decision: the full suite was run in CI.
 
+## Proof of failure
+
+In three experiments the store was deliberately broken and the unchanged tests were run. Each fault was caught by the scenarios it was expected to break, none slipped through, and the same tests passed again on a store with no fault:
+
+| Fault | Caught by | Failure |
+|---|---|---|
+| Product page shows the sale price ₹100 too high | PRC-01 | expected ₹499.00, received ₹599.00 |
+| Percentage coupons give half the discount | CPN-01, TOT-01 | expected -₹159.80, received -₹79.90; expected -₹89.70, received -₹44.85 |
+| Orders no longer reduce stock | STK-03 | expected stock 3, received 5 |
+
+Only these four tests were checked this way; the other 15 scenarios have no fault run. The faults are test-only (`PILOT_FAULT`, off by default, refused in CI). Details, error excerpts and limits: [PROOF-OF-FAILURE.md](docs/PROOF-OF-FAILURE.md).
+
 ## Findings and investigations
 
 **No WooCommerce product defects were found.** Every scenario passed on the pinned version and configuration, and the failures and oddities below were a test fault (CHK-03), a login failure caused by my own first version of the debug switch, an environment limitation and one unexplained event, not product defects. Under the failure classification in [SCOPE.md §10](SCOPE.md) only a product defect is called a defect.
 
-### CHK-02: a WordPress "critical error", not reproduced
+### CHK-02: a WordPress "critical error", not reproduced since
 
-*What was seen.* During development, CHK-02 (guest checkout) once ended on a WordPress "critical error" page.
+*What was seen.* CHK-02 (guest checkout) ended on a WordPress "critical error" page. It was observed during Stage 2 development and has not been reproduced since.
 
 *Investigation.* There was no PHP error logging, so the cause was unknown. I added a diagnostics switch, `PILOT_DEBUG=1`, to the test-only plugin: it redirects PHP's error log to `/wp-content/uploads/pilot-debug.log` (served over HTTP, because the Playground filesystem is not otherwise reachable) and adds a shutdown handler that records fatals. It is off by default and is never set in CI. My first version redefined `WP_DEBUG` constants that Playground already defines, which printed warnings into responses and broke the REST helper's admin login; I replaced it with `ini_set` plus the shutdown handler.
 
@@ -97,13 +109,13 @@ With the debug log on, the only error recorded across the logged runs was a non-
 - A disposable Playground store on SQLite: not production, not MySQL. Timings say nothing about a real host.
 - No email, no scheduled jobs, tax off, Cash on Delivery only, Chromium only, block checkout only.
 - Stability is only as strong as the runs recorded in the CI table above; the *pending* rows have not been run yet.
-- [SCOPE.md §9](SCOPE.md) lists `docs/PROOF-OF-FAILURE.md` (evidence that the totals, coupon and stock tests can fail) and `docs/REPORT.md`. **Neither has been written.** Until then, the claim that those tests can fail rests on the zero-assertion guard and on the read-backs, not on a recorded deliberate break.
-- The repository has no LICENSE file although `package.json` says MIT.
+- The proof of failure covers 4 of the 19 scenarios (PRC-01, CPN-01, TOT-01, STK-03). For the other 15 there is no recorded deliberate break; their ability to fail rests on the zero-assertion guard and the read-backs.
+- Under the coupon fault TOT-01 stopped at its first wrong value, so its later checks (checkout, confirmation, stored order) were not exercised by that fault.
 
 ## What I'd do next
 
 1. Run the pending stability runs and add them to the table; triage any failure from its trace before anything else.
-2. Write the proof-of-failure notes: break the totals, coupon and stock behaviour on purpose and record the failure messages.
+2. Extend the fault injection to the other P1 scenarios, and to faults that corrupt only the stored order, so each read-back check is shown to fail on its own.
 3. Run the same scenarios against a MySQL-backed store to see what the SQLite environment hides.
 4. Add Firefox and a mobile viewport, then the classic (shortcode) checkout.
 5. If the CHK-02 critical error returns, capture it with `PILOT_DEBUG=1` and classify it.

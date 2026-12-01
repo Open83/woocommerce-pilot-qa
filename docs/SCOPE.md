@@ -152,13 +152,13 @@ These are decisions taken from what the store actually does, so that tests stay 
 2. Blueprint and seed data that rebuild the store from scratch, plus a way to run against an already-running store for fast local work.
 3. GitHub Actions workflow running the full suite, with the HTML report uploaded on every run and traces uploaded on failure.
 4. `docs/PROOF-OF-FAILURE.md`: for the totals, coupon and stock tests, evidence that each can fail (what was deliberately broken and the failure message).
-5. `docs/REPORT.md`: results summary, defects found with reproduction steps, what was not tested, recommendations, and the time each stage took.
+5. [`docs/CASE_STUDY.md`](CASE_STUDY.md): the written results: context, scope, approach, CI evidence, findings and investigations, limitations (including what was not tested) and next steps. It replaces the separate results report originally planned here.
 6. `README.md`: how to run it, how to add a test, pinned versions, run time, limitations.
 
 ## 10. How results are reported
 
 - **Per run:** Playwright's HTML report (every test, steps, screenshots and traces for failures) as a CI artefact, plus a pass/fail line in the console.
-- **Per engagement:** `docs/REPORT.md`, giving counts of passed and failed tests, each defect with the steps to reproduce, expected versus actual result and a severity, and an explicit list of what was not tested.
+- **Per engagement:** [`docs/CASE_STUDY.md`](CASE_STUDY.md), giving the CI results (passed and failed counts, timings), each finding or investigation with what was seen and how it was classified, and an explicit list of what was not tested. A defect, if one were found, would be listed there with steps to reproduce and expected versus actual result.
 - **Classifying a failure:** a failing test is recorded as one of *product defect*, *environment limitation* (for example SQLite, no email) or *test fault*. Only the first is called a defect.
 - **No invented numbers:** counts, timings and defects in the report come from actual runs; anything that could not be verified is labelled as such.
 
