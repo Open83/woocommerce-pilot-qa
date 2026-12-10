@@ -1,6 +1,7 @@
 # WooCommerce QA pilot (sample)
 
 [![E2E (full suite)](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/e2e.yml/badge.svg)](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/e2e.yml)
+[![Cross-browser and mobile](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/cross-browser.yml/badge.svg)](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/cross-browser.yml)
 
 CI runs on every push and pull request, and every Monday (06:00 UTC), with retries 0, against a store booted from scratch on each run.
 
@@ -85,6 +86,21 @@ Suite wall time is the "Run full suite" step, which includes booting the store. 
 - **Tests did not change between these commits.** The last commit that changed a test file is `83db4c1`.
 - **TOT-01 was the slowest test in all four runs.** The slowest test in any run took 44.5 s (the `repeat_each=3` run), about 37% of the 120 s limit; in the three normal runs it was 39.4 s or less, about 33%.
 - **Run 46607455020** (the first) had these five slowest tests: TOT-01 39.3 s, ADM-01 28.3 s, CHK-03 24.7 s, STK-03 23.5 s and CRT-03 23.1 s. The whole job took 6 m 53 s.
+
+## Cross-browser and mobile run
+
+A second, separate workflow, [`.github/workflows/cross-browser.yml`](.github/workflows/cross-browser.yml), runs the same 20 tests, unchanged, on five profiles from [`playwright.cross-browser.config.ts`](playwright.cross-browser.config.ts): Chromium, Firefox, WebKit (the engine Safari uses), Pixel 7 emulation and iPhone 14 emulation. It runs on push, pull request, by hand, and every Monday (07:00 UTC), with retries 0. It is additive: the main suite, its workflow and the stability record above are not touched by it.
+
+| Run ID | Date | Commit | Profiles | Passed / total | Wall time |
+|---|---|---|---|---|---|
+| 48552669242 | 10 December 2026 | `23ecd44` | 5 | 98 / 100 | 35 m 06 s (suite step) |
+| 48561259718 | 10 December 2026 | `9ba0488` | 5 | 100 / 100 | 24 m 07 s (suite step) |
+
+**Update, 10 December 2026:** the first run failed 2 of 100: ACC-01 on Pixel 7 and iPhone 14. The cause was in the test, not the store. The mobile layout hides the order-number link (`#N`, named "View order number N") from the My Account orders table and leaves only the View button (named "View order N"), so the locator found no row. ACC-01 now uses the View button, which exists on both layouts. A first attempt that matched both names failed the desktop run in the main suite (two links matched), so it was replaced, not kept. After the fix the main suite passed and the cross-browser run passed 100 / 100. That is one passing run, not a stability record.
+
+- **Emulation is not real devices.** The two mobile profiles are desktop browsers with a phone's viewport, touch and user agent. They do not exercise real Safari on iOS or Chrome on Android, real touch hardware, or real network and memory limits. Real devices need a device cloud such as BrowserStack.
+- **One store, five passes.** The store boots once and the profiles run one after another, so the 100 results are not independent stores.
+- **The stability record above is about the main suite only:** 120 executions, Chromium, before ACC-01 was changed.
 
 ## Proof of failure
 
