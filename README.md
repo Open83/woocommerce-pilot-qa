@@ -93,8 +93,8 @@ A second, separate workflow, [`.github/workflows/cross-browser.yml`](.github/wor
 
 | Run ID | Date | Commit | Profiles | Passed / total | Wall time |
 |---|---|---|---|---|---|
-| 48552669242 | 10 December 2026 | `23ecd44` | 5 | 98 / 100 | 35 m 06 s (suite step) |
-| 48561259718 | 10 December 2026 | `9ba0488` | 5 | 100 / 100 | 24 m 07 s (suite step) |
+| 48552669242 | 10 December 2026 | `23ecd44` | 5 | 98 / 100 | 35.1 min (Playwright run time) |
+| 48561259718 | 10 December 2026 | `9ba0488` | 5 | 100 / 100 | 24.1 min (Playwright run time) |
 
 **Update, 10 December 2026:** the first run failed 2 of 100: ACC-01 on Pixel 7 and iPhone 14. The cause was in the test, not the store. The mobile layout hides the order-number link (`#N`, named "View order number N") from the My Account orders table and leaves only the View button (named "View order N"), so the locator found no row. ACC-01 now uses the View button, which exists on both layouts. A first attempt that matched both names failed the desktop run in the main suite (two links matched), so it was replaced, not kept. After the fix the main suite passed and the cross-browser run passed 100 / 100. That is one passing run, not a stability record.
 
