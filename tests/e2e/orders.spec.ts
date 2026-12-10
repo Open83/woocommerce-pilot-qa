@@ -13,13 +13,15 @@ test.describe('After the order', () => {
 		await loginAsCustomer(page);
 		await page.goto('/my-account/orders/');
 
-		const row = page
-			.getByRole('row')
-			.filter({ has: page.getByRole('link', { name: `View order number ${order.number}` }) });
+		// The link's accessible name is "View order number N" on the desktop layout and "View order N" on
+		// the mobile layout (found by the cross-browser run on Pixel 7 and iPhone 14), so match both.
+		// The order number itself must still match exactly.
+		const viewOrder = page.getByRole('link', { name: new RegExp(`^View order (number )?${order.number}$`) });
+		const row = page.getByRole('row').filter({ has: viewOrder });
 		await expect(row).toContainText('Processing');
 		await expect(row).toContainText('₹898.00');
 
-		await row.getByRole('link', { name: `View order number ${order.number}` }).click();
+		await row.getByRole('link', { name: new RegExp(`^View order (number )?${order.number}$`) }).click();
 		await expect(page.getByRole('heading', { name: `Order #${order.number}`, level: 1 })).toBeVisible();
 		await expect(page.getByRole('row', { name: /^Classic Cotton T-Shirt × 1/ })).toContainText('₹799.00');
 		await expect(page.getByRole('row', { name: /^Total:/ })).toContainText('₹898.00');
