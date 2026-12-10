@@ -1,0 +1,77 @@
+name: Cross-browser and mobile
+
+# The same 20 tests as the main suite, run unchanged on five profiles (playwright.cross-browser.config.ts):
+# Chromium, Firefox, WebKit (the Safari engine), Pixel 7 emulation and iPhone 14 emulation.
+# This workflow is separate from e2e.yml on purpose: e2e.yml and the stability record in the README
+# (four runs, 120 of 120 executions, Chromium only) are not affected by it.
+# Mobile profiles are emulation in desktop browsers, not real devices. retries are 0 (see playwright.config.ts).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, Mondays 07:00 UTC (cron is evaluated in UTC).
+    - cron: '0 7 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-xb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install chromium firefox webkit --with-deps
+
+      - name: Run the suite on all five profiles
+        env:
+          CI: 'true'
+        run: |
+          start=$(date +%s)
+          npx playwright test --config=playwright.cross-browser.config.ts --retries=0
+          status=$?
+          end=$(date +%s)
+          {
+            echo "### Cross-browser and mobile run"
+            echo "Wall time: $((end - start))s (runner: $(nproc) CPUs)"
+            echo "Result: $([ $status -eq 0 ] && echo passed || echo "FAILED (exit code $status)")"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+        shell: bash {0}
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-cross-browser
+          path: playwright-report-cross-browser/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload traces and screenshots (failures only)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-cross-browser
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore
