@@ -13,13 +13,15 @@ test.describe('After the order', () => {
 		await loginAsCustomer(page);
 		await page.goto('/my-account/orders/');
 
-		const row = page
-			.getByRole('row')
-			.filter({ has: page.getByRole('link', { name: `View order number ${order.number}` }) });
+		// The row has a "View order number N" link on the desktop layout only; the "View" button, named
+		// "View order N", is on both the desktop and the mobile layout (found by the cross-browser run
+		// on Pixel 7 and iPhone 14), so use that one.
+		const viewOrder = page.getByRole('link', { name: `View order ${order.number}`, exact: true });
+		const row = page.getByRole('row').filter({ has: viewOrder });
 		await expect(row).toContainText('Processing');
 		await expect(row).toContainText('₹898.00');
 
-		await row.getByRole('link', { name: `View order number ${order.number}` }).click();
+		await viewOrder.click();
 		await expect(page.getByRole('heading', { name: `Order #${order.number}`, level: 1 })).toBeVisible();
 		await expect(page.getByRole('row', { name: /^Classic Cotton T-Shirt × 1/ })).toContainText('₹799.00');
 		await expect(page.getByRole('row', { name: /^Total:/ })).toContainText('₹898.00');
