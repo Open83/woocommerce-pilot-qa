@@ -1,5 +1,9 @@
 # WooCommerce QA pilot (sample)
 
+[![E2E (full suite)](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/e2e.yml/badge.svg)](https://github.com/Open83/woocommerce-pilot-qa/actions/workflows/e2e.yml)
+
+CI runs on every push and pull request, and every Monday (06:00 UTC), with retries 0, against a store booted from scratch on each run.
+
 A **sample client pilot**: 19 Playwright end-to-end scenarios (plus one smoke test) for a WooCommerce store, built the way a fixed-scope automation pilot would be for a paying client. The store, data and "client" are fictional; this is not client work.
 
 **What the suite proves:** on a freshly built WooCommerce 11.3.1 store, a customer can find a product, put it in the cart, apply or be refused a coupon, check out as a guest or as a logged-in customer with Cash on Delivery, and be charged the right amount. After each purchase the suite reads the result back by a different route (the WooCommerce REST API, My Account, or wp-admin) to confirm the order, its status and total, and the stock level are correct. Scope, data and assumptions are written up in [docs/SCOPE.md](docs/SCOPE.md).
